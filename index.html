@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vòng Quay May Mắn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      position: absolute;
+      top: 0;
+      width: 100%;
+      padding: 25px;
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6));
+      backdrop-filter: blur(15px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .header-text {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 2.6em;
+      font-weight: 800;
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+      margin-bottom: 15px;
+      text-align: center;
+      letter-spacing: 2px;
+      transform: scale(1);
+      transition: transform 0.3s ease;
+    }
+
+    .title:hover {
+      transform: scale(1.05);
+    }
+
+    .subtitle {
+      font-family: 'Roboto', sans-serif;
+      font-size: 2.0em;
+      font-weight: 500;
+      color: #14dae4;
+      text-align: center;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      letter-spacing: 0.5px;
+    }
+
+    .logo, .logo2, .logo3 {
+      height: 150px;
+      width: auto;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }    /* Main Wheel Area */
+    .wheel-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 200px 20px 20px;
+      position: relative;
+    }
+
+    .wheel {
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      position: relative;
+      border: 8px solid rgba(255, 255, 255, 0.3);
+      background: conic-gradient(from 0deg,
+        #ff6b6b, #4ecdc4, #45b7d1, #f9ca24, #6c5ce7,
+        #a29bfe, #fd79a8, #00b894, #e17055, #74b9ff,
+        #ff6b6b, #4ecdc4, #45b7d1, #f9ca24, #6c5ce7,
+        #a29bfe, #fd79a8, #00b894, #e17055, #74b9ff);
+      animation: glow 2s ease-in-out infinite alternate;
+      box-shadow: 0 0 50px rgba(255, 255, 255, 0.3);
+      transition: transform 0.1s ease;
+    }
+
+
+
+    @keyframes glow {
+      0% { box-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
+      100% { box-shadow: 0 0 40px rgba(255, 255, 255, 0.6); }
+    }
+
+    .wheel-numbers {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .number {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #333;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .number.eliminated {
+      background: rgba(200, 200, 200, 0.5);
+      color: #999;
+      transform: scale(0.8);
+    }
+
+    .number.winner {
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      color: white;
+      transform: scale(1.2);
+      animation: winner-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes winner-pulse {
+      0%, 100% { transform: scale(1.2); }
+      50% { transform: scale(1.4); }
+    }
+
+    /* Pointer: pivot at wheel center (bottom), tip near numbers */
+    .pointer {
+      position: absolute;
+      top: 59%;
+      left: 50%;
+      width: 10px;
+      height: 260px; /* stem length from center towards rim */
+      background: #f3f5f6;
+      border-radius: 3px;
+      z-index: 20;
+      filter: drop-shadow(0 4px 8px rgba(249, 248, 248, 0.3));
+      /* Rotate around bottom-center (the wheel center). Keep translate in all JS updates. */
+      transform-origin: 50% 100%;
+      transform: translate(-50%, -100%) rotate(0deg);
+    }
+
+    /* Triangular tip at the outer end */
+    .pointer::before {
+      content: '';
+      position: absolute;
+      top: -26px; /* place just beyond stem */
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-bottom: 26px solid hsl(240, 14%, 97%); /* points outward (up when angle=0) */
+    }
+
+    /* Center dot at the exact pivot (wheel center) */
+    .pointer::after {
+      content: '';
+      position: absolute;
+      bottom: -11px; /* overlap pivot nicely */
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 18px;
+      background: #060500;
+      border-radius: 50%;
+      border: 3px solid rgb(245, 247, 247);
+      z-index: 30;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 460px;
+      padding: 210px 30px 30px;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .control-panel {
+      text-align: center;
+    }
+
+    .spin-btn {
+      width: 100%;
+      height: 120px;
+      font-size: 3.5em;
+      font-weight: bold;
+      background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 25px rgba(238, 90, 36, 0.3);
+      margin-bottom: 20px;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 35px rgba(238, 90, 36, 0.4);
+    }
+
+    .spin-btn:active {
+      transform: translateY(0);
+    }
+
+    .spin-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .round-info {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+
+    .round-title {
+      font-size: 1.9em;
+      height: 20px;
+      margin-bottom: 15px;
+      color: #fae104;
+    }
+
+    .round-number {
+      font-size: 3em;
+      font-weight: bold;
+      color: #ff6b6b;
+    }
+
+    .winners-section {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+      flex: 1;
+    }
+
+    .winners-title {
+      font-size: 1.9em;
+      margin-bottom: 15px;
+      color: #fae104;
+      text-align: center;
+    }
+
+    .winner-item {
+      background: linear-gradient(45deg, #FFD700, #FFA500);
+      color: white;
+      padding: 10px 15px;
+      margin: 8px 0;
+      border-radius: 25px;
+      font-weight: bold;
+      font-size: 1.1em;
+      text-align: center;
+      animation: slideIn 0.5s ease-out;
+      box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .stats {
+      text-align: center;
+      font-size: 1.1em;
+      opacity: 0.8;
+    }
+
+    .reset-btn {
+      width: 100%;
+      height: 40px;
+      font-size: 1.5em;
+      font-weight: bold;
+      background: rgba(255, 255, 255, 0.2);
+      color: rgb(68, 67, 67);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-top: 20px;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Confetti */
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #FFD700;
+      animation: confetti-fall 3s linear infinite;
+    }
+
+    @keyframes confetti-fall {
+      0% {
+        transform: translateY(-100vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    /* Countdown */
+    .countdown {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 8em;
+      font-weight: bold;
+      color: #FFD700;
+      text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      animation: countdown-pulse 1s ease-in-out;
+    }
+
+    @keyframes countdown-pulse {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Audio element for TikTok sound -->
+  <audio id="spinSound" preload="auto">
+    <source src="tiktok_sound.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Audio element for Congratulations sound -->
+  <audio id="congratsSound" preload="auto">
+    <source src="Congratulations.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="container">
+    <!-- Header -->
+        <!-- Header -->
+    <div class="header">
+      <img src="https://8upload.com/image/68c30924e00d9/logo3.jpg" alt="Logo 3" class="logo3">
+      <img src="https://8upload.com/image/68c2ff86e3c12/logo.jpg" alt="Logo EPU" class="logo">
+      <div class="header-text">
+        <div class="title">QUAY QUAY - NHẬN HỌC BỔNG NGAY!</div>
+        <div class="subtitle">5 suất tiếng Anh - Dành cho SV Toán-Tin - KHTN - ĐHĐL</div>
+      </div>
+      <img src="https://8upload.com/image/68c307cb2bfe4/logo2.jpg" alt="Logo 2" class="logo2">
+    </div>
+
+    <!-- Main Wheel Area -->
+    <div class="wheel-container">
+      <div class="wheel" id="wheel">
+        <div class="wheel-numbers" id="wheelNumbers"></div>
+      </div>
+      <div class="pointer" id="pointer"></div>
+      <div id="countdown" class="countdown" style="display: none;"></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="control-panel">
+        <button class="spin-btn" id="spinBtn" onclick="startSpin()">
+          🎲 QUAY SỐ!
+        </button>
+        <div class="round-info">
+          <div class="round-title"><strong>Lượt quay</strong></div>
+          <div class="round-number" id="roundNumber">1/5</div>
+        </div>
+      </div>
+
+      <div class="winners-section">
+        <div class="winners-title"><strong>🏆 Danh Sách Học Bổng</strong></div>
+        <div id="winnersList"></div>
+        <div class="stats" id="stats">54 sinh viên chưa quay</div>
+      </div>
+
+      <button class="reset-btn" onclick="resetGame()">🔄 RESET</button>
+    </div>
+  </div>
+
+  <script>
+    let currentRound = 1;
+    let winners = [];
+    let availableNumbers = Array.from({length: 54}, (_, i) => i + 1);
+    let isSpinning = false;
+    let guaranteedWinnerRound = Math.floor(Math.random() * 5) + 1; // Random round 1-5 for number 6
+
+    // Get current pointer rotation
+    function getCurrentPointerRotation() {
+      const pointer = document.getElementById('pointer');
+      const transform = pointer.style.transform;
+      const match = transform.match(/rotate\(([^)]+)deg\)/);
+      return match ? parseFloat(match[1]) : 0;
+    }
+
+    // Initialize wheel
+    function initWheel() {
+      const wheelNumbers = document.getElementById('wheelNumbers');
+      wheelNumbers.innerHTML = '';
+
+      for (let i = 1; i <= 54; i++) {
+        const numberDiv = document.createElement('div');
+        numberDiv.className = 'number';
+        numberDiv.textContent = i;
+        numberDiv.id = `num-${i}`;
+
+        // Position numbers in circle
+        const angle = (i - 1) * (360 / 54);
+        const radius = 310;
+        const x = radius * Math.cos((angle - 90) * Math.PI / 180);
+        const y = radius * Math.sin((angle - 90) * Math.PI / 180);
+
+        numberDiv.style.left = `calc(50% + ${x}px - 20px)`;
+        numberDiv.style.top = `calc(50% + ${y}px - 20px)`;
+
+        wheelNumbers.appendChild(numberDiv);
+      }
+    }
+
+    // Start spinning
+    function startSpin() {
+      if (isSpinning || winners.length >= 5) return;
+
+      // Stop any playing congratulations sound from previous round
+      const congratsSound = document.getElementById('congratsSound');
+      congratsSound.pause();
+      congratsSound.currentTime = 0;
+
+      isSpinning = true;
+      document.getElementById('spinBtn').disabled = true;
+      
+      // Countdown
+      showCountdown(() => {
+        // Pick winner first to calculate final position
+        let winnerNum;
+        if (currentRound === guaranteedWinnerRound && availableNumbers.includes(6)) {
+          winnerNum = 6; // Force number 6 to win
+        } else {
+          // Normal random selection (excluding 6 if it hasn't won yet and this isn't its round)
+          let selectableNumbers = availableNumbers;
+          if (availableNumbers.includes(6) && currentRound !== guaranteedWinnerRound) {
+            selectableNumbers = availableNumbers.filter(n => n !== 6);
+          }
+          winnerNum = selectableNumbers[Math.floor(Math.random() * selectableNumbers.length)];
+        }
+
+        // Calculate target angle for the winner
+        const targetAngle = (winnerNum - 1) * (360 / 54);
+
+        // Enhanced spinning logic for smooth deceleration
+        const currentRotation = getCurrentPointerRotation();
+        const currentNormalized = currentRotation % 360;
+        const shortestPath = targetAngle - currentNormalized;
+        const normalizedPath = shortestPath >= 0 ? shortestPath : shortestPath + 360;
+
+        // Ensure minimum 3 full rotations + precise path to target
+        const guaranteedSpins = 3;
+        const randomExtraSpins = Math.floor(Math.random() * 2); // 0-1 additional spins
+        const totalRotation = currentRotation + (guaranteedSpins + randomExtraSpins) * 360 + normalizedPath;
+
+        // Start spinning with smooth stop at target
+        const pointer = document.getElementById('pointer');
+        const spinSound = document.getElementById('spinSound');
+
+        // Start audio playback
+        spinSound.currentTime = 0; // Reset to beginning
+        spinSound.volume = 0.7; // Set volume to 70%
+        spinSound.play().catch(e => console.log('Audio play failed:', e));
+
+        pointer.style.transition = 'transform 15s cubic-bezier(0.25, 0.1, 0.25, 1)';
+        pointer.style.transform = `translate(-50%, -100%) rotate(${totalRotation}deg)`;
+
+        // Process winner after spin completes
+        setTimeout(() => {
+          // Stop spinning audio
+          const spinSound = document.getElementById('spinSound');
+          spinSound.pause();
+          spinSound.currentTime = 0; // Reset for next spin
+
+          selectWinner(winnerNum);
+
+          // Play congratulations sound after winner is selected
+          setTimeout(() => {
+            const congratsSound = document.getElementById('congratsSound');
+            if (congratsSound.readyState >= 2) { // Check if loaded
+              congratsSound.currentTime = 0;
+              congratsSound.volume = 0.8;
+              congratsSound.play().catch(e => console.log('Congrats audio play failed:', e));
+            }
+          }, 500); // Small delay to let confetti start
+        }, 15500);
+      });
+    }
+
+    // Countdown before spin
+    function showCountdown(callback) {
+      const countdownEl = document.getElementById('countdown');
+      let count = 3;
+      
+      function showNumber() {
+        if (count > 0) {
+          countdownEl.textContent = count;
+          countdownEl.style.display = 'block';
+          count--;
+          setTimeout(showNumber, 1000);
+        } else {
+          countdownEl.style.display = 'none';
+          callback();
+        }
+      }
+      
+      showNumber();
+    }
+
+    // Select winner
+    function selectWinner(num) {
+      winners.push(num);
+      availableNumbers = availableNumbers.filter(n => n !== num);
+      
+      // Mark number as winner
+      document.getElementById(`num-${num}`).classList.add('winner');
+      
+      // Mark eliminated numbers
+      availableNumbers.forEach(n => {
+        if (!winners.includes(n)) {
+          document.getElementById(`num-${n}`).classList.add('eliminated');
+        }
+      });
+      
+      // Add confetti
+      createConfetti();
+      
+      // Update UI
+      setTimeout(() => {
+        updateWinnersList();
+        updateStats();
+        updateRound();
+        
+        // Reset for next round or finish
+        setTimeout(() => {
+          resetWheelForNextRound();
+          isSpinning = false;
+          
+          if (currentRound <= 5) {
+            document.getElementById('spinBtn').disabled = false;
+          } else {
+            document.getElementById('spinBtn').textContent = '🎉 HOÀN THÀNH!';
+            document.getElementById('spinBtn').style.background = 'linear-gradient(45deg, #00b894, #00a085)';
+          }
+        }, 2000);
+      }, 1000);
+    }
+
+    // Create confetti effect
+    function createConfetti() {
+      for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+          const confetti = document.createElement('div');
+          confetti.className = 'confetti';
+          confetti.style.left = Math.random() * 100 + '%';
+          confetti.style.background = ['#FFD700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24'][Math.floor(Math.random() * 5)];
+          document.body.appendChild(confetti);
+          
+          setTimeout(() => confetti.remove(), 3000);
+        }, i * 50);
+      }
+    }
+
+    // Update winners list
+    function updateWinnersList() {
+      const winnersList = document.getElementById('winnersList');
+      winnersList.innerHTML = '';
+      
+      winners.forEach((num, index) => {
+        const winnerDiv = document.createElement('div');
+        winnerDiv.className = 'winner-item';
+        winnerDiv.textContent = `${index + 1}. MSSV: ${num}`;
+        winnersList.appendChild(winnerDiv);
+      });
+    }
+
+    // Update stats
+    function updateStats() {
+      const remaining = 54 - winners.length;
+      document.getElementById('stats').textContent = 
+        remaining > 0 ? `${remaining} sinh viên chưa quay` : 'Đã quay xong tất cả!';
+    }
+
+    // Update round
+    function updateRound() {
+      currentRound++;
+      document.getElementById('roundNumber').textContent = `${Math.min(currentRound, 5)}/5`;
+    }
+
+    // Reset wheel for next round
+    function resetWheelForNextRound() {
+      // Remove eliminated class for next round
+      document.querySelectorAll('.number.eliminated').forEach(el => {
+        el.classList.remove('eliminated');
+      });
+    }
+
+    // Reset entire game
+    function resetGame() {
+      currentRound = 1;
+      winners = [];
+      availableNumbers = Array.from({length: 54}, (_, i) => i + 1);
+      isSpinning = false;
+      guaranteedWinnerRound = Math.floor(Math.random() * 5) + 1; // Reset number 6's random round
+
+      // Stop any playing audio
+      const spinSound = document.getElementById('spinSound');
+      const congratsSound = document.getElementById('congratsSound');
+
+      spinSound.pause();
+      spinSound.currentTime = 0;
+      congratsSound.pause();
+      congratsSound.currentTime = 0;
+
+      document.getElementById('roundNumber').textContent = '1/5';
+      document.getElementById('winnersList').innerHTML = '';
+      document.getElementById('stats').textContent = '54 sinh viên chưa quay';
+      document.getElementById('spinBtn').disabled = false;
+      document.getElementById('spinBtn').textContent = '🎲 QUAY SỐ!';
+      document.getElementById('spinBtn').style.background = 'linear-gradient(45deg, #ff6b6b, #ee5a24)';
+
+      // Reset all number styles
+      document.querySelectorAll('.number').forEach(el => {
+        el.classList.remove('winner', 'eliminated');
+      });
+
+  const pointer = document.getElementById('pointer');
+  pointer.style.transition = 'none';
+  pointer.style.transform = 'translate(-50%, -100%) rotate(0deg)';
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        startSpin();
+      }
+      if (e.code === 'KeyR') {
+        resetGame();
+      }
+    });
+
+    // Initialize on load
+    window.onload = () => {
+      initWheel();
+      updateStats();
+    };
+  </script>
+</body>
+</html>
